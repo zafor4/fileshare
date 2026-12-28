@@ -1,6 +1,6 @@
 "use client";
 
-import Link from "next/link";
+import { FolderClosed, Upload } from "lucide-react";
 import { FormEvent, useCallback, useEffect, useMemo, useState } from "react";
 import { FilePreview } from "@/components/FilePreview";
 import { api } from "@/lib/api";
@@ -24,29 +24,34 @@ export function Dashboard() {
   const [busy, setBusy] = useState(false);
   const [copied, setCopied] = useState("");
 
-  const refresh = useCallback(async () => {
-    const [f, i] = await Promise.all([
+  const loadFolder = useCallback(() => Promise.all([
       api.folders.list(),
       api.items.list(currentFolderId),
-    ]);
+    ]), [currentFolderId]);
+
+  async function refresh() {
+    const [f, i] = await loadFolder();
     setFolders(f);
     setItems(i);
-  }, [currentFolderId]);
+  }
 
   useEffect(() => {
-    refresh().catch((e) =>
-      setError(e instanceof Error ? e.message : "Failed to load"),
-    );
-  }, [refresh]);
+    let active = true;
+    loadFolder().then(([f, i]) => {
+      if (!active) return;
+      setFolders(f);
+      setItems(i);
+      setError("");
+    }).catch(e => {
+      if (active) setError(e instanceof Error ? e.message : "Failed to load");
+    });
+    return () => { active = false; };
+  }, [loadFolder]);
 
-  const roots = useMemo(
-    () => folders.filter((f) => f.parentId === null),
-    [folders],
-  );
-  const childrenOf = useCallback(
-    (id: string) => folders.filter((f) => f.parentId === id),
-    [folders],
-  );
+  const [search, setSearch] = useState("");
+  const matches = (name: string) => name.toLowerCase().includes(search.trim().toLowerCase());
+  const visibleFolders = folders.filter(f => f.parentId === currentFolderId && matches(f.name));
+  const visibleItems = items.filter(i => matches(i.title));
   const currentFolder = folders.find((f) => f.id === currentFolderId) ?? null;
   const breadcrumb = useMemo(() => {
     const path: Folder[] = [];
@@ -117,7 +122,7 @@ export function Dashboard() {
   return (
     <main className="shell flex flex-col gap-4 py-5 md:py-8">
       <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-        <h1 className="page-title">Vault</h1>
+        <h1 className="page-title">My vault</h1>
         <div className="flex flex-wrap gap-2">
           <button
             className="btn btn-ghost btn-sm"
@@ -127,11 +132,11 @@ export function Dashboard() {
             New folder
           </button>
           <button
-            className="btn btn-ghost btn-sm"
+            className="btn btn-primary btn-sm"
             onClick={() => setModal({ kind: "file" })}
             type="button"
           >
-            Upload
+            <Upload size={16}/> Upload
           </button>
           <button
             className="btn btn-ghost btn-sm"
@@ -141,7 +146,7 @@ export function Dashboard() {
             Link
           </button>
           <button
-            className="btn btn-primary btn-sm"
+            className="btn btn-ghost btn-sm"
             onClick={() => setModal({ kind: "credential" })}
             type="button"
           >
@@ -153,49 +158,17 @@ export function Dashboard() {
       {error ? <p className="alert-error">{error}</p> : null}
       {copied ? <p className="alert-success">{copied}</p> : null}
 
-      <div className="flex flex-col gap-4 lg:grid lg:grid-cols-[220px_1fr] lg:gap-5">
-        <aside className="panel order-2 p-3 lg:order-1">
-          <div className="mb-3 flex items-center justify-between gap-2">
-            <h2 className="text-xs font-extrabold uppercase tracking-[0.14em] text-muted">
-              Folders
-            </h2>
-            <button
-              className="btn btn-ghost px-3 py-1.5 text-sm"
-              onClick={() => setModal({ kind: "folder" })}
-              type="button"
-            >
-              + New
-            </button>
-          </div>
-          <button
-            className={`mb-1 w-full rounded-xl px-3 py-2.5 text-left text-sm ${
-              currentFolderId === null
-                ? "bg-accent-soft font-bold text-accent"
-                : "hover:bg-white"
-            }`}
-            onClick={() => setCurrentFolderId(null)}
-            type="button"
-          >
-            Root
-          </button>
-          <FolderTree
-            folders={roots}
-            childrenOf={childrenOf}
-            currentId={currentFolderId}
-            onSelect={setCurrentFolderId}
-          />
-        </aside>
-
+      <div>
         <section className="panel order-1 p-4 md:p-5 lg:order-2">
           <div className="mb-4">
             <div className="flex flex-wrap items-center gap-1 text-sm text-muted">
-              <button className="hover:text-ink" onClick={() => setCurrentFolderId(null)} type="button">
+              <button className="hover:text-ink" onClick={() => { setSearch(""); setCurrentFolderId(null); }} type="button">
                 Root
               </button>
               {breadcrumb.map((f) => (
                 <span key={f.id} className="flex items-center gap-1">
                   <span>/</span>
-                  <button className="hover:text-ink" onClick={() => setCurrentFolderId(f.id)} type="button">
+                  <button className="hover:text-ink" onClick={() => { setSearch(""); setCurrentFolderId(f.id); }} type="button">
                     {f.name}
                   </button>
                 </span>
@@ -251,16 +224,17 @@ export function Dashboard() {
             </div>
           ) : null}
 
-          {currentFolderId ? (
+          <input className="field mb-4" type="search" aria-label="Search this folder" placeholder="Search this folder" value={search} onChange={e => setSearch(e.target.value)} />
+          {visibleFolders.length ? (
             <div className="mb-5 grid gap-2 sm:grid-cols-2">
-              {childrenOf(currentFolderId).map((f) => (
+              {visibleFolders.map((f) => (
                 <button
                   key={f.id}
                   className="rounded-2xl border border-line bg-white px-4 py-3 text-left hover:border-accent"
-                  onClick={() => setCurrentFolderId(f.id)}
+                  onClick={() => { setSearch(""); setCurrentFolderId(f.id); }}
                   type="button"
                 >
-                  <div className="font-bold">{f.name}</div>
+                  <FolderClosed className="text-accent mb-2" /><div className="font-bold">{f.name}</div>
                   <div className="mt-1">
                     <span
                       className={`chip ${
@@ -276,12 +250,12 @@ export function Dashboard() {
           ) : null}
 
           <div className="space-y-3">
-            {items.length === 0 ? (
+            {!visibleFolders.length && !visibleItems.length ? (
               <div className="rounded-2xl border border-dashed border-line px-4 py-12 text-center text-muted">
-                Nothing in this folder yet. Upload a file or add a link/credential.
+                {search ? "No matches in this folder." : "This folder is empty. Upload a file or add a link or credential."}
               </div>
             ) : (
-              items.map((item) => (
+              visibleItems.map((item) => (
                 <article key={item.id} className="item-row">
                   <div>
                     <div className="mb-2 flex flex-wrap gap-2">
@@ -508,48 +482,6 @@ export function Dashboard() {
         </ModalShell>
       ) : null}
     </main>
-  );
-}
-
-function FolderTree({
-  folders,
-  childrenOf,
-  currentId,
-  onSelect,
-  depth = 0,
-}: {
-  folders: Folder[];
-  childrenOf: (id: string) => Folder[];
-  currentId: string | null;
-  onSelect: (id: string) => void;
-  depth?: number;
-}) {
-  return (
-    <ul className="space-y-1">
-      {folders.map((f) => (
-        <li key={f.id}>
-          <button
-            className={`w-full rounded-xl px-3 py-2 text-left text-sm ${
-              currentId === f.id
-                ? "bg-accent-soft font-bold text-accent"
-                : "hover:bg-white"
-            }`}
-            style={{ paddingLeft: `${0.75 + depth * 0.75}rem` }}
-            onClick={() => onSelect(f.id)}
-            type="button"
-          >
-            {f.name}
-          </button>
-          <FolderTree
-            folders={childrenOf(f.id)}
-            childrenOf={childrenOf}
-            currentId={currentId}
-            onSelect={onSelect}
-            depth={depth + 1}
-          />
-        </li>
-      ))}
-    </ul>
   );
 }
 

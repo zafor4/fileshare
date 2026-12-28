@@ -1,6 +1,6 @@
 "use client";
 
-import Link from "next/link";
+import { Folder, FileText, Link2, KeyRound, Search, LayoutGrid, List, ChevronRight, FolderOpen } from "lucide-react";
 import { useEffect, useMemo, useState } from "react";
 import { api } from "@/lib/api";
 
@@ -29,6 +29,7 @@ type PublicItem = {
 type Filter = "ALL" | "FILE" | "LINK" | "CREDENTIAL" | "FOLDER";
 
 export function PublicLibrary() {
+  const [grid, setGrid] = useState(false);
   const [folders, setFolders] = useState<PublicFolder[]>([]);
   const [items, setItems] = useState<PublicItem[]>([]);
   const [loading, setLoading] = useState(true);
@@ -82,100 +83,60 @@ export function PublicLibrary() {
     { value: "CREDENTIAL", label: "Credentials" },
   ];
 
-  return (
-    <section className="space-y-4">
-      <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-end">
-        <input
-          className="field sm:max-w-xs"
-          placeholder="Search…"
-          aria-label="Search public content"
-          value={query}
-          onChange={(e) => setQuery(e.target.value)}
-        />
-      </div>
 
+  const rows = [
+    ...filteredFolders.map(f => ({
+      ...f, type: "FOLDER" as const, title: f.name,
+      detail: [f.itemCount + " items", f.childCount ? f.childCount + " folders" : ""].filter(Boolean).join(" · ")
+    })),
+    ...filteredItems.map(i => ({...i, detail: subtitleForItem(i)}))
+  ];
+  const narrowed = query.trim() || filter !== "ALL";
+  return <>
+    <header className="sky">
+      <h1 className="page-title">Public library</h1>
+      <p>Explore files, folders, links and credentials shared with everyone.</p>
+      <label className="finder"><Search size={20}/>
+        <input type="search" placeholder="Search the library" aria-label="Search the library"
+          value={query} onChange={e => setQuery(e.target.value)}/>
+      </label>
+    </header>
+    <div className="tools">
       <div className="filter-bar">
         {filters.map(({ value, label }) => (
-          <button
-            key={value}
-            type="button"
-            className={`btn btn-sm ${
-              filter === value ? "btn-primary" : "btn-ghost"
-            }`}
-            onClick={() => setFilter(value)}
-          >
-            {label}
-          </button>
+          <button key={value} aria-pressed={filter === value} onClick={() => setFilter(value)}>{label}</button>
         ))}
       </div>
-
-      {loading ? (
-        <p className="text-sm text-muted">Loading…</p>
-      ) : null}
-      {error ? <p className="alert-error">{error}</p> : null}
-
-      {empty ? (
-        <div className="card px-4 py-10 text-center">
-          <p className="font-medium text-ink">Nothing public yet</p>
-          <p className="mt-1 text-sm text-muted">
-            Sign in and set an item to public to list it here.
-          </p>
-          <Link href="/login?next=/vault" className="btn btn-primary btn-sm mt-4">
-            Sign in
-          </Link>
-        </div>
-      ) : null}
-
-      <div className="space-y-2">
-        {filteredFolders.map((folder) => (
-          <article key={folder.id} className="list-row">
-            <div className="min-w-0">
-              <TypeLabel type="FOLDER" />
-              <h3 className="mt-1 truncate font-semibold">{folder.name}</h3>
-              <p className="mt-0.5 text-sm text-muted">
-                {folder.itemCount} items
-                {folder.childCount > 0
-                  ? ` · ${folder.childCount} folders`
-                  : ""}
-              </p>
-            </div>
-            {folder.shareToken ? (
-              <a
-                className="btn btn-primary btn-sm shrink-0"
-                href={`/share/folder/${folder.shareToken}`}
-              >
-                Open
-              </a>
-            ) : null}
-          </article>
-        ))}
-
-        {filteredItems.map((item) => (
-          <article key={item.id} className="list-row">
-            <div className="min-w-0">
-              <TypeLabel type={item.type} />
-              <h3 className="mt-1 truncate font-semibold">{item.title}</h3>
-              <p className="mt-0.5 truncate text-sm text-muted">
-                {subtitleForItem(item)}
-              </p>
-            </div>
-            {item.shareToken ? (
-              <a
-                className="btn btn-primary btn-sm shrink-0"
-                href={`/share/item/${item.shareToken}`}
-              >
-                {item.type === "FILE" ? "View" : "Open"}
-              </a>
-            ) : null}
-          </article>
-        ))}
+      <div className="switch">
+        <button aria-label="List view" aria-pressed={!grid} onClick={() => setGrid(false)}><List size={19}/></button>
+        <button aria-label="Grid view" aria-pressed={grid} onClick={() => setGrid(true)}><LayoutGrid size={18}/></button>
       </div>
-    </section>
-  );
-}
-
-function TypeLabel({ type }: { type: string }) {
-  return <span className="chip chip-neutral">{type}</span>;
+    </div>
+    {loading && <p role="status">Loading library…</p>}
+    {error && <div role="alert" className="alert-error">{error} <button className="underline" onClick={() => location.reload()}>Retry</button></div>}
+    {empty && <div className="panel blank">
+      <FolderOpen size={46} strokeWidth={1.5}/>
+      <h2>{narrowed ? "No matches" : "No public items yet"}</h2>
+      {narrowed ? <button className="btn btn-ghost" onClick={() => {setFilter("ALL"); setQuery("");}}>Clear filters</button>
+        : <p>Items will appear here when someone makes them public.</p>}
+    </div>}
+    {!!rows.length && <section className={grid ? "tiles" : "panel records"}>
+      {rows.map(row => {
+        const Icon = {FOLDER: Folder, FILE: FileText, LINK: Link2, CREDENTIAL: KeyRound}[row.type];
+        const kind = row.type === "FOLDER" ? "folder" : "item";
+        return <a key={kind + row.id} className="record"
+          href={row.shareToken ? "/share/" + kind + "/" + row.shareToken : undefined}>
+          <span className={"symbol " + row.type}><Icon size={23} aria-label={row.type}/></span>
+          <div className="min-w-0 grow">
+            <h2 className="truncate" title={row.title}>{row.title}</h2>
+            <p className="truncate">{row.detail && row.detail !== row.title ? row.detail : filters.find(f => f.value === row.type)?.label.slice(0,-1)}</p>
+          </div>
+          <time dateTime={row.updatedAt}>{new Date(row.updatedAt).toLocaleDateString("en-GB",{day:"numeric",month:"short",year:"numeric"})}</time>
+          {row.shareToken && <ChevronRight size={18}/>}
+        </a>;
+      })}
+    </section>}
+  </>;
 }
 
 function subtitleForItem(item: PublicItem) {

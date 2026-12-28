@@ -37,6 +37,8 @@ For frontend hot reload, run `npm run dev` and, in a second terminal, `npm run d
 
 ## Deploy to Cloudflare
 
+See the [deployment guide](docs/deployment.md) for local preview, production updates, and verification.
+
 First-time setup:
 
 ```bash
