@@ -1,5 +1,6 @@
 import { Hono, type Context } from "hono";
 import { HTTPException } from "hono/http-exception";
+import { drive } from "./drive";
 import {
   decrypt,
   encrypt,
@@ -11,6 +12,9 @@ import {
 } from "./crypto";
 
 type Env = {
+  GOOGLE_CLIENT_ID?: string;
+  GOOGLE_CLIENT_SECRET?: string;
+  GOOGLE_REDIRECT_URI?: string;
   DB: D1Database;
   FILES: R2Bucket;
   ASSETS: Fetcher;
@@ -63,7 +67,7 @@ type ItemRow = {
   updatedAt: string;
 };
 
-type AppEnv = {
+export type AppEnv = {
   Bindings: Env;
   Variables: { user: { id: string; email: string; name: string | null } };
 };
@@ -431,6 +435,8 @@ api.get("/auth/me", requireAuth, async (c) => {
 
 // ---------- Folders ----------
 
+api.use("/drive/*", requireAuth);
+api.route("/drive", drive);
 api.use("/folders", requireAuth);
 api.use("/folders/*", requireAuth);
 

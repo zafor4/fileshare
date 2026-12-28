@@ -7,7 +7,7 @@ function token() {
   return localStorage.getItem("fs_token");
 }
 
-async function request<T>(
+export async function request<T>(
   path: string,
   options: RequestInit = {},
   auth = true,
