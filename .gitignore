@@ -1,6 +1,8 @@
 node_modules/
 dist/
 .next/
+.wrangler/
+.dev.vars
 .env
 .env.local
 uploads/
@@ -8,4 +10,3 @@ uploads/
 .DS_Store
 coverage/
 web/out/
-api/uploads/

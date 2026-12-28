@@ -1,12 +1,24 @@
 {
   "name": "fileshare",
   "private": true,
+  "type": "module",
   "scripts": {
-    "db:up": "docker compose up -d",
-    "db:down": "docker compose down",
-    "dev:api": "npm --prefix api run start:dev",
+    "build": "npm --prefix web run build",
+    "dev": "wrangler dev --port 8787",
     "dev:web": "npm --prefix web run dev",
-    "prisma:migrate": "npm --prefix api exec prisma migrate dev",
-    "prisma:generate": "npm --prefix api exec prisma generate"
+    "preview": "npm run build && wrangler dev --port 8787",
+    "typecheck": "tsc -p worker/tsconfig.json",
+    "db:migrate:local": "wrangler d1 migrations apply fileshare --local",
+    "db:migrate": "wrangler d1 migrations apply fileshare --remote",
+    "setup:cloudflare": "node scripts/setup-cloudflare.mjs",
+    "deploy": "npm run typecheck && npm run build && npm run db:migrate && wrangler deploy"
+  },
+  "dependencies": {
+    "hono": "^5.0.6"
+  },
+  "devDependencies": {
+    "@cloudflare/workers-types": "^5.20261223.1",
+    "typescript": "^7.1.2",
+    "wrangler": "^4.177.0"
   }
 }

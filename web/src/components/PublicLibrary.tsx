@@ -140,12 +140,12 @@ export function PublicLibrary() {
               </p>
             </div>
             {folder.shareToken ? (
-              <Link
+              <a
                 className="btn btn-primary btn-sm shrink-0"
                 href={`/share/folder/${folder.shareToken}`}
               >
                 Open
-              </Link>
+              </a>
             ) : null}
           </article>
         ))}
@@ -160,12 +160,12 @@ export function PublicLibrary() {
               </p>
             </div>
             {item.shareToken ? (
-              <Link
+              <a
                 className="btn btn-primary btn-sm shrink-0"
                 href={`/share/item/${item.shareToken}`}
               >
                 {item.type === "FILE" ? "View" : "Open"}
-              </Link>
+              </a>
             ) : null}
           </article>
         ))}

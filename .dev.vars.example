@@ -1,0 +1,4 @@
+# Local development only. Copy to .dev.vars.
+JWT_SECRET=local-dev-jwt-secret-change-me-0123456789
+# 64 hex characters (32 bytes)
+ENCRYPTION_KEY=0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef

@@ -7,10 +7,11 @@ import { SiteHeader } from "@/components/SiteHeader";
 import { useAuth } from "@/lib/auth";
 
 function LoginForm() {
-  const { user, loading, login } = useAuth();
+  const { user, loading, registrationOpen, login } = useAuth();
   const router = useRouter();
   const search = useSearchParams();
-  const next = search.get("next") || "/vault";
+  const requested = search.get("next") || "/vault";
+  const next = /^\/(?!\/)/.test(requested) ? requested : "/vault";
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [error, setError] = useState("");
@@ -77,12 +78,14 @@ function LoginForm() {
           </button>
         </form>
 
-        <p className="mt-5 text-center text-sm text-muted">
-          No account?{" "}
-          <Link className="font-semibold text-accent" href="/register">
-            Register
-          </Link>
-        </p>
+        {registrationOpen ? (
+          <p className="mt-5 text-center text-sm text-muted">
+            No account?{" "}
+            <Link className="font-semibold text-accent" href="/register">
+              Register
+            </Link>
+          </p>
+        ) : null}
       </div>
     </main>
   );

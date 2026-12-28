@@ -1,24 +1,26 @@
 "use client";
 
 import Link from "next/link";
-import { useParams } from "next/navigation";
 import { Suspense, useEffect, useState } from "react";
 import { FilePreview } from "@/components/FilePreview";
 import { SiteHeader } from "@/components/SiteHeader";
 import { api } from "@/lib/api";
+import { useShareToken } from "@/lib/shareToken";
 import type { Item } from "@/lib/types";
 
 function SharedItemContent() {
-  const params = useParams<{ token: string }>();
+  const shareToken = useShareToken();
+  const token = shareToken ?? "";
   const [item, setItem] = useState<(Item & { kind: "item" }) | null>(null);
   const [error, setError] = useState("");
 
   useEffect(() => {
+    if (shareToken === null) return;
     api.share
-      .item(params.token)
+      .item(shareToken || "missing")
       .then(setItem)
       .catch((e) => setError(e instanceof Error ? e.message : "Not found"));
-  }, [params.token]);
+  }, [shareToken]);
 
   return (
     <main className="shell py-6 md:py-10">
@@ -62,14 +64,14 @@ function SharedItemContent() {
             <div className="space-y-3">
               <p className="text-sm text-muted">{item.fileName}</p>
               <FilePreview
-                src={api.share.viewUrl(params.token)}
+                src={api.share.viewUrl(token)}
                 mimeType={item.mimeType}
                 fileName={item.fileName}
               />
               <div className="flex flex-wrap gap-2">
                 <a
                   className="btn btn-primary btn-sm"
-                  href={api.share.viewUrl(params.token)}
+                  href={api.share.viewUrl(token)}
                   target="_blank"
                   rel="noreferrer"
                 >
@@ -77,7 +79,7 @@ function SharedItemContent() {
                 </a>
                 <a
                   className="btn btn-ghost btn-sm"
-                  href={api.share.downloadUrl(params.token)}
+                  href={api.share.downloadUrl(token)}
                 >
                   Download
                 </a>
