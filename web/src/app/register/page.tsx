@@ -7,7 +7,7 @@ import { SiteHeader } from "@/components/SiteHeader";
 import { useAuth } from "@/lib/auth";
 
 export default function RegisterPage() {
-  const { user, loading, register } = useAuth();
+  const { user, loading, registrationOpen, register } = useAuth();
   const router = useRouter();
   const [name, setName] = useState("");
   const [email, setEmail] = useState("");
@@ -16,8 +16,10 @@ export default function RegisterPage() {
   const [busy, setBusy] = useState(false);
 
   useEffect(() => {
-    if (!loading && user) router.replace("/vault");
-  }, [user, loading, router]);
+    if (loading) return;
+    if (user) router.replace("/vault");
+    else if (!registrationOpen) router.replace("/login");
+  }, [user, loading, registrationOpen, router]);
 
   async function onSubmit(e: FormEvent) {
     e.preventDefault();

@@ -1,10 +1,10 @@
 "use client";
 
 import Link from "next/link";
-import { useParams } from "next/navigation";
 import { Suspense, useEffect, useState } from "react";
 import { SiteHeader } from "@/components/SiteHeader";
 import { api } from "@/lib/api";
+import { useShareToken } from "@/lib/shareToken";
 import type { Item } from "@/lib/types";
 
 type SharedFolder = {
@@ -16,16 +16,17 @@ type SharedFolder = {
 };
 
 function SharedFolderContent() {
-  const params = useParams<{ token: string }>();
+  const token = useShareToken();
   const [data, setData] = useState<SharedFolder | null>(null);
   const [error, setError] = useState("");
 
   useEffect(() => {
+    if (token === null) return;
     api.share
-      .folder(params.token)
+      .folder(token || "missing")
       .then(setData)
       .catch((e) => setError(e instanceof Error ? e.message : "Not found"));
-  }, [params.token]);
+  }, [token]);
 
   return (
     <main className="shell py-6 md:py-10">
@@ -55,7 +56,7 @@ function SharedFolderContent() {
               </h2>
               {data.children.map((c) =>
                 c.shareToken ? (
-                  <Link
+                  <a
                     key={c.id}
                     className="list-row no-underline"
                     href={`/share/folder/${c.shareToken}`}
@@ -65,7 +66,7 @@ function SharedFolderContent() {
                       <h3 className="mt-1 truncate font-semibold">{c.name}</h3>
                     </div>
                     <span className="btn btn-primary btn-sm shrink-0">Open</span>
-                  </Link>
+                  </a>
                 ) : null,
               )}
             </section>
@@ -82,7 +83,7 @@ function SharedFolderContent() {
             ) : (
               data.items.map((item) =>
                 item.shareToken ? (
-                  <Link
+                  <a
                     key={item.id}
                     className="list-row no-underline"
                     href={`/share/item/${item.shareToken}`}
@@ -92,7 +93,7 @@ function SharedFolderContent() {
                       <h3 className="mt-1 truncate font-semibold">{item.title}</h3>
                     </div>
                     <span className="btn btn-primary btn-sm shrink-0">Open</span>
-                  </Link>
+                  </a>
                 ) : null,
               )
             )}

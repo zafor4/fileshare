@@ -2,68 +2,65 @@
 
 Solo vault for **files**, **links**, and **credentials** with folders and public/private sharing.
 
+Production: https://files.zaforiqbal.tech
+
 ## Stack
 
-- **web** — Next.js (App Router) + TypeScript
-- **api** — NestJS + Prisma + JWT auth
-- **db** — PostgreSQL (Docker)
+- **web** — Next.js static export, served as Cloudflare Workers static assets
+- **worker** — Cloudflare Worker (Hono) serving `/api/*`
+- **D1** — database (`worker/migrations`)
+- **R2** — uploaded files
 
 ## Features
 
 - **Public library** (`/`) — browse public files/folders/links with no login
 - **Private vault** (`/vault`) — manage everything after sign-in
-- Email/password authentication
+- Single owner account: registration closes after the first account is created
 - Nested folders
-- Upload files, save links, store credentials
+- Upload files (up to 50 MB), preview them in the browser, save links, store credentials
 - Credentials encrypted at rest (AES-256-GCM)
-- Private by default; mark folder/item public to list it and share a link
+- Private by default; mark a folder or item public to list it and share a link
 
-## Quick start
-
-### 1. Start Postgres
+## Local development
 
 ```bash
-docker compose up -d
+npm install
+npm --prefix web install
+cp .dev.vars.example .dev.vars
+npm run db:migrate:local
+npm run preview
 ```
 
-### 2. API
+Open http://localhost:8787
+
+For frontend hot reload, run `npm run dev` and, in a second terminal, `npm run dev:web`, then open http://localhost:3000.
+
+## Deploy to Cloudflare
+
+First-time setup:
 
 ```bash
-cd api
-cp .env.example .env   # already created for local use
-npx prisma migrate dev
-npm run start:dev
+npx wrangler login
+npm run setup:cloudflare   # creates D1, R2 and any missing secrets
 ```
 
-API: http://localhost:4000/api
+R2 must be enabled on the Cloudflare account.
 
-### 3. Web
+Deploy:
 
 ```bash
-cd web
-# NEXT_PUBLIC_API_URL=http://localhost:4000/api in .env.local
-npm run dev
+npm run deploy
 ```
 
-App: http://localhost:3000
+After the first deploy, open `/register` right away and create your owner account.
 
-## Env notes
-
-| Variable | Where | Purpose |
-|---|---|---|
-| `DATABASE_URL` | api | Postgres connection |
-| `JWT_SECRET` | api | JWT signing |
-| `ENCRYPTION_KEY` | api | 64 hex chars (32 bytes) for credential encryption |
-| `CORS_ORIGIN` | api | Frontend origin |
-| `NEXT_PUBLIC_API_URL` | web | API base URL |
-
-Change `JWT_SECRET` and `ENCRYPTION_KEY` before any real use.
-
-## Production (files.zaforiq.me)
-
-Docker images and Compose: `docker-compose.prod.yml`. Step-by-step VPS setup: [deploy/vps.md](deploy/vps.md).
+Do not replace `ENCRYPTION_KEY` after storing credentials. Changing it makes them unreadable.
 
 ## Share URLs
 
 - Folder: `/share/folder/<token>`
 - Item: `/share/item/<token>`
+
+## Legacy
+
+`api/`, `deploy/`, and the Docker Compose files are the previous VPS setup and are no longer used.

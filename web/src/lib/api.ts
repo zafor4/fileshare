@@ -1,6 +1,6 @@
 import type { Folder, Item, ItemType, User, Visibility } from "./types";
 
-const API_URL = process.env.NEXT_PUBLIC_API_URL || "http://localhost:4000/api";
+const API_URL = process.env.NEXT_PUBLIC_API_URL || "/api";
 
 function token() {
   if (typeof window === "undefined") return null;
@@ -26,7 +26,7 @@ async function request<T>(
     let message = "Request failed";
     try {
       const data = await res.json();
-      message = data.message || (Array.isArray(data.message) ? data.message[0] : message);
+      message = Array.isArray(data.message) ? data.message[0] : data.message || message;
     } catch {
       /* ignore */
     }
@@ -37,6 +37,9 @@ async function request<T>(
 }
 
 export const api = {
+  authStatus() {
+    return request<{ registrationOpen: boolean }>("/auth/status", {}, false);
+  },
   register(body: { email: string; password: string; name: string }) {
     return request<{ user: User; accessToken: string }>(
       "/auth/register",

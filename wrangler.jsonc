@@ -1,0 +1,29 @@
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "fileshare",
+  "main": "worker/index.ts",
+  "compatibility_date": "2026-12-01",
+  "workers_dev": false,
+  "preview_urls": false,
+  "routes": [{ "pattern": "files.zaforiqbal.tech", "custom_domain": true }],
+  "assets": {
+    "directory": "./web/out",
+    "binding": "ASSETS",
+    "not_found_handling": "404-page",
+    "run_worker_first": ["/api/*", "/share/*"]
+  },
+  "d1_databases": [
+    {
+      "binding": "DB",
+      "database_name": "fileshare",
+      "database_id": "7e4d47f9-2c76-4255-89ff-8deeaa8a028a",
+      "migrations_dir": "worker/migrations"
+    }
+  ],
+  "r2_buckets": [{ "binding": "FILES", "bucket_name": "fileshare-files" }],
+  "vars": {
+    "JWT_EXPIRES_IN_DAYS": "7",
+    "MAX_UPLOAD_MB": "50"
+  },
+  "observability": { "enabled": true }
+}

@@ -6,7 +6,7 @@ import { Suspense, useState } from "react";
 import { useAuth } from "@/lib/auth";
 
 function SiteHeaderNav() {
-  const { user, loading, logout } = useAuth();
+  const { user, loading, registrationOpen, logout } = useAuth();
   const pathname = usePathname();
   const [open, setOpen] = useState(false);
 
@@ -60,12 +60,17 @@ function SiteHeaderNav() {
             </>
           ) : (
             <>
-              <Link href="/login" className="btn btn-ghost btn-sm">
+              <Link
+                href="/login"
+                className={`btn ${registrationOpen ? "btn-ghost" : "btn-primary"} btn-sm`}
+              >
                 Sign in
               </Link>
-              <Link href="/register" className="btn btn-primary btn-sm">
-                Register
-              </Link>
+              {registrationOpen ? (
+                <Link href="/register" className="btn btn-primary btn-sm">
+                  Register
+                </Link>
+              ) : null}
             </>
           )}
         </div>
@@ -125,13 +130,15 @@ function SiteHeaderNav() {
                 >
                   Sign in
                 </Link>
-                <Link
-                  href="/register"
-                  className="btn btn-primary w-full"
-                  onClick={() => setOpen(false)}
-                >
-                  Register
-                </Link>
+                {registrationOpen ? (
+                  <Link
+                    href="/register"
+                    className="btn btn-primary w-full"
+                    onClick={() => setOpen(false)}
+                  >
+                    Register
+                  </Link>
+                ) : null}
               </>
             )}
           </div>
