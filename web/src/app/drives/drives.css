@@ -1,0 +1,183 @@
+.drives {
+  padding: 32px 0 72px;
+}
+.drives svg {
+  flex: none;
+}
+.drives button:disabled {
+  opacity: 0.6;
+  cursor: wait;
+}
+.drive-head,
+.drive-head div,
+.drive-link,
+.drive-search,
+.drives label,
+.drive-path,
+.drive-path button,
+.drives aside div,
+.drives aside button {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.drive-head {
+  justify-content: space-between;
+  flex-wrap: wrap;
+  margin-bottom: 22px;
+}
+.drive-head div {
+  font-size: 14px;
+  color: var(--muted);
+  flex-wrap: wrap;
+}
+.drive-head button,
+.drive-path button {
+  color: var(--accent);
+  min-height: 42px;
+}
+.drive-head button:last-child {
+  color: var(--danger);
+}
+.drive-link {
+  margin: 18px 0 28px;
+}
+.drive-link .btn,
+.drives label,
+.drive-search select {
+  height: 46px;
+  border-radius: 10px;
+}
+.drives label,
+.drive-search select {
+  background: white;
+  border: 1px solid var(--line);
+  padding: 0 12px;
+  color: #52627d;
+}
+.drives label {
+  flex: 1;
+  min-width: 0;
+}
+.drives input {
+  min-width: 0;
+  width: 100%;
+  outline: none;
+  color: var(--ink);
+}
+.drives label:focus-within {
+  outline: 2px solid var(--accent);
+}
+.drive-layout {
+  display: grid;
+  grid-template-columns: 218px minmax(0, 1fr);
+  gap: 28px;
+}
+.drives aside button {
+  text-align: left;
+  font-size: 14px;
+  min-height: 44px;
+  padding: 0 10px;
+  border-radius: 9px;
+  font-weight: 550;
+  min-width: 0;
+}
+.drives aside button:first-child,
+.drives aside > button {
+  width: 100%;
+}
+.drives aside button:hover,
+.drives aside [aria-pressed="true"] {
+  background: #e4edff;
+  color: var(--accent);
+}
+.drives aside h2 {
+  font-size: 13px;
+  margin: 18px 10px 6px;
+  font-weight: 650;
+}
+.drives aside p {
+  margin-left: 10px;
+  font-size: 13px;
+  color: var(--muted);
+}
+.drive-content {
+  min-width: 0;
+}
+.drive-path {
+  flex-wrap: wrap;
+  min-height: 44px;
+}
+.drive-path strong {
+  font-size: 19px;
+  margin-right: auto;
+}
+.drive-path button {
+  font-size: 14px;
+}
+.drive-path button:last-child,
+.drive-search button {
+  width: 36px;
+  min-height: 42px;
+  justify-content: center;
+}
+.drive-search {
+  margin: 14px 0;
+  flex-wrap: wrap;
+}
+.drive-search select,
+.drives .record {
+  font-size: 14px;
+}
+.drives .record {
+  width: 100%;
+  text-align: left;
+}
+.drives .record small {
+  color: var(--muted);
+}
+@media (max-width: 800px) {
+  .drive-layout {
+    display: block;
+  }
+  .drives aside {
+    display: flex;
+    overflow: auto;
+    gap: 6px;
+    margin-bottom: 18px;
+  }
+  .drives aside > button,
+  .drives aside div {
+    flex: none;
+    width: auto;
+    white-space: nowrap;
+    background: white;
+    border-radius: 10px;
+  }
+  .drives aside div {
+    max-width: 230px;
+  }
+  .drives aside h2,
+  .drives aside p {
+    display: none;
+  }
+  .drive-search label {
+    flex-basis: 100%;
+  }
+  .drive-search select {
+    flex: 1;
+    min-width: 0;
+  }
+  .drive-link {
+    margin-bottom: 14px;
+  }
+  .drives {
+    padding-top: 20px;
+  }
+  .drive-head div {
+    gap: 8px;
+  }
+  .drive-head span {
+    width: 100%;
+  }
+}

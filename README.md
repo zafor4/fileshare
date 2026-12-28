@@ -37,6 +37,8 @@ For frontend hot reload, run `npm run dev` and, in a second terminal, `npm run d
 
 ## Deploy to Cloudflare
 
+To enable read-only Google Drive browsing, follow the [Google Drive setup guide](docs/google-drive.md).
+
 See the [deployment guide](docs/deployment.md) for local preview, production updates, and verification.
 
 First-time setup:

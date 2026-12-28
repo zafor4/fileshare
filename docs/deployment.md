@@ -1,5 +1,7 @@
 # Deploy FileShare to Cloudflare
 
+For the optional Drives page, configure [Google Drive OAuth](google-drive.md). Regular vault access works without Google credentials.
+
 Use this guide to update the existing site at [files.zaforiqbal.tech](https://files.zaforiqbal.tech). For a new Cloudflare account, follow the [first-time setup](../README.md#deploy-to-cloudflare) first.
 
 Run all commands in PowerShell from the repository root. On the current workstation, use

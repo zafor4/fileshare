@@ -1,7 +1,7 @@
 "use client";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { Cloud, Compass, LockKeyhole } from "lucide-react";
+import { Cloud, Compass, HardDrive, LockKeyhole } from "lucide-react";
 import { useAuth } from "@/lib/auth";
 
 export function SiteHeader() {
@@ -13,6 +13,7 @@ export function SiteHeader() {
       <nav aria-label="Main">
         <Link href="/" aria-current={path === "/" ? "page" : undefined}><Compass size={18}/>Browse</Link>
         <Link href="/vault" aria-current={path === "/vault" ? "page" : undefined}><LockKeyhole size={17}/>My vault</Link>
+        {user && <Link href="/drives" aria-current={path === "/drives" ? "page" : undefined}><HardDrive size={17}/>Drives</Link>}
       </nav>
       <div className="flex items-center gap-2">
         {!loading && (user ? <>

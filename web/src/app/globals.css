@@ -257,6 +257,9 @@ main,.panel,.item-row>* {min-width:0;overflow-wrap:anywhere}
 .brand {gap:9px;font-size:21px;font-weight:750;letter-spacing:-.8px}
 .brand svg,.blank svg {color:var(--accent)}
 .mast nav {gap:6px}
+.mast nav a {white-space:nowrap}
+@media(max-width:820px){.mast nav a[aria-current],.mast nav a[href] {padding-inline:6px;font-size:13px;gap:4px}}
+@media(max-width:370px){.mast nav a svg {display:none}}
 .mast nav a,.filter-bar button {padding:10px 16px;font-size:14px;font-weight:550;gap:8px;color:#53627a;border-radius:10px}
 .mast nav a:hover,.filter-bar button:hover,.record:hover {background:#f1f6ff}
 .mast [aria-current],.filter-bar [aria-pressed=true] {background:#e4edff;color:#204fc1}
