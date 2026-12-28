@@ -1,0 +1,59 @@
+.vault {padding:36px 0 80px}
+.vault svg {flex:none}
+.v-head,.v-tools,.v-path,.v-path span,.v-tabs,.v-search,.v-sort,.v-folder,.v-list article,.v-folder>button:first-child,.v-list article>:first-child,.v-options button,.v-access {display:flex;align-items:center;gap:12px}
+.v-head h1 {margin-right:auto;letter-spacing:-.04em}
+.v-head .btn {height:44px;border-radius:11px}
+.v-path {flex-wrap:wrap;margin-top:18px;font-size:14px;gap:8px}
+.v-path span {min-width:0;gap:6px}
+.v-path button {color:var(--accent);min-height:40px}
+.v-tools {margin:24px 0 10px}
+.v-search,.v-sort {background:white;border:1px solid #d9e1ee;border-radius:12px;height:48px;padding:0 14px;color:#596984}
+.v-search {flex:1;min-width:0}
+.v-search input {width:100%;min-width:0;outline:none;color:var(--ink)}
+.v-search:focus-within {border-color:var(--accent);box-shadow:0 0 0 3px #2857ce17}
+.v-sort select {font-size:14px;cursor:pointer;height:100%}
+.v-tabs {border-bottom:1px solid var(--line);gap:24px;margin-bottom:24px}
+.v-tabs button {font-size:14px;color:#52627d;font-weight:550;border-bottom:3px solid transparent;padding:12px 4px}
+.v-tabs button[aria-pressed=true] {color:var(--accent);border-color:currentColor}
+.vault>h2 {margin:26px 0 12px;font-weight:650;font-size:17px}
+.vault>h2 small {margin-left:5px;background:#e6ecf7;color:#536581;padding:2px 7px;border-radius:8px;font-size:12px}
+.v-folders {display:grid;gap:12px;grid-template-columns:repeat(auto-fill,minmax(min(245px,100%),1fr))}
+.v-folder,.v-list article {padding:0 10px 0 18px;gap:8px;min-width:0;font-size:14px}
+.v-folder>button:first-child,.v-list article>:first-child {min-width:0;flex:1;text-align:left;padding:16px 0}
+.v-folder b,.v-list b {font-weight:620;font-size:15px}
+.v-list small,.v-list time,.v-access {font-size:13px;color:#596984}
+.v-access {gap:5px;margin-top:2px}
+.v-access[data-access=PUBLIC] {color:#087458}
+.v-list .v-access {width:100px}
+.v-list time {width:130px}
+.v-list article+article {border-top:1px solid var(--line)}
+.v-list article:hover,.v-folder:hover,.v-options button:hover {background:#f2f7ff}
+.v-more {display:grid;place-items:center;flex:none;height:44px;width:44px;color:#536581;border-radius:10px}
+.v-more:hover {background:#e1ebff;color:var(--accent)}
+.v-toast {position:fixed;bottom:24px;left:50%;transform:translateX(-50%);background:#142c55;color:white;padding:12px 20px;border-radius:12px;z-index:45}
+body:has(.v-dialog[open]) {overflow:hidden}
+.v-dialog {margin:auto;padding:26px;border:0;border-radius:20px;max-height:90dvh;width:calc(100% - 24px);overscroll-behavior:contain;color:var(--ink);overflow-wrap:anywhere}
+.v-dialog::backdrop {background:#10203e70}
+.v-dialog>.v-more {position:absolute;right:12px;top:12px}
+.v-dialog h3 {padding-right:36px;font-weight:650;font-size:19px;margin-bottom:18px}
+.v-options button {width:100%;padding:14px 10px;border-radius:10px;font-weight:520;font-size:15px}
+.v-options svg {width:20px}
+@media(max-width:700px){
+ .vault {padding-top:20px}
+ .v-head,.v-tools,.v-list article {gap:6px}
+ .v-head .btn {padding:0 10px;font-size:13px}
+ .v-sort {position:relative;padding:0 15px}
+ .v-sort select {position:absolute;inset:0;width:100%;opacity:0}
+ .v-sort:focus-within {outline:2px solid var(--accent)}
+ .v-tabs {justify-content:space-between;gap:0;margin-bottom:16px}
+ .v-tabs button {font-size:13px}
+ .v-list time {display:none}
+ .v-folder,.v-list article {padding:0 4px 0 12px}
+ .v-list article>:first-child {gap:9px}
+ .v-list .symbol {width:36px;height:38px}
+ .v-list .v-access {width:auto;font-size:12px}
+ .v-list .v-access svg {display:none}
+ .v-folders {gap:8px}
+ .v-dialog {margin:auto 0 0;width:100%;max-width:none;border-radius:22px 22px 0 0;padding:22px 18px calc(24px + env(safe-area-inset-bottom))}
+}
+@media(max-width:360px){.v-head .btn svg {display:none}}

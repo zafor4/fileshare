@@ -1,13 +1,16 @@
 "use client";
 
-import { FolderClosed, Upload } from "lucide-react";
-import { FormEvent, useCallback, useEffect, useMemo, useState } from "react";
+import { ArrowUpDown, ChevronRight, Download, Ellipsis, FileText, FolderClosed, FolderOpen, FolderPlus, Globe, KeyRound, Link2, LockKeyhole, Plus, Search, Trash2, Upload, X } from "lucide-react";
+import "./vault.css";
+import { FormEvent, useRef, useCallback, useEffect, useMemo, useState } from "react";
 import { FilePreview } from "@/components/FilePreview";
 import { api } from "@/lib/api";
 import type { Folder, Item, Visibility } from "@/lib/types";
 
 type Modal =
   | null
+  | { kind: "new" }
+  | { kind: "actions"; entry: Folder | Item }
   | { kind: "folder" }
   | { kind: "link" }
   | { kind: "credential" }
@@ -16,6 +19,9 @@ type Modal =
   | { kind: "preview"; item: Item; url: string };
 
 export function Dashboard() {
+  const [loading, setLoading] = useState(true);
+  const [filter, setFilter] = useState("ALL");
+  const [sort, setSort] = useState("recent");
   const [folders, setFolders] = useState<Folder[]>([]);
   const [items, setItems] = useState<Item[]>([]);
   const [currentFolderId, setCurrentFolderId] = useState<string | null>(null);
@@ -44,14 +50,49 @@ export function Dashboard() {
       setError("");
     }).catch(e => {
       if (active) setError(e instanceof Error ? e.message : "Failed to load");
-    });
+    }).finally(() => { if (active) setLoading(false); });
     return () => { active = false; };
   }, [loadFolder]);
 
   const [search, setSearch] = useState("");
-  const matches = (name: string) => name.toLowerCase().includes(search.trim().toLowerCase());
-  const visibleFolders = folders.filter(f => f.parentId === currentFolderId && matches(f.name));
-  const visibleItems = items.filter(i => matches(i.title));
+  const query = search.trim().toLowerCase();
+  const matches = (...fields: (string | null | undefined)[]) =>
+    fields.some(field => field?.toLowerCase().includes(query));
+  const compare = (a: Folder | Item, b: Folder | Item) =>
+    sort === "recent" ? b.updatedAt.localeCompare(a.updatedAt) :
+    ("name" in a ? a.name : a.title).localeCompare("name" in b ? b.name : b.title, undefined, {numeric:true});
+  const visibleFolders = filter === "ALL" ? folders.filter(f =>
+    f.parentId === currentFolderId && matches(f.name)).sort(compare) : [];
+  const visibleItems = items.filter(i =>
+    (filter === "ALL" || i.type === filter) &&
+    matches(i.title, i.fileName, i.url, i.username, i.notes)).sort(compare);
+
+  function resetFilters() {
+    setSearch("");
+    setFilter("ALL");
+  }
+
+  function navigate(id: string | null) {
+    resetFilters();
+    if (id === currentFolderId) return;
+    setError("");
+    setLoading(true);
+    setItems([]);
+    setCurrentFolderId(id);
+  }
+
+  async function perform(action: () => Promise<void>) {
+    setBusy(true);
+    setError("");
+    try {
+      await action();
+    } catch (e) {
+      setError(e instanceof Error ? e.message : "Action failed");
+    } finally {
+      setBusy(false);
+    }
+  }
+
   const currentFolder = folders.find((f) => f.id === currentFolderId) ?? null;
   const breadcrumb = useMemo(() => {
     const path: Folder[] = [];
@@ -75,6 +116,7 @@ export function Dashboard() {
     id: string,
     visibility: Visibility,
   ) {
+    if (visibility === "PRIVATE" && !confirm("Make this public? Anyone can find and open it without signing in.")) return;
     const next = visibility === "PRIVATE" ? "PUBLIC" : "PRIVATE";
     if (target === "folder") await api.folders.update(id, { visibility: next });
     else await api.items.update(id, { visibility: next });
@@ -84,7 +126,7 @@ export function Dashboard() {
   async function removeFolder(id: string) {
     if (!confirm("Delete this folder and its nested folders?")) return;
     await api.folders.remove(id);
-    if (currentFolderId === id) setCurrentFolderId(null);
+    if (currentFolderId === id) return navigate(currentFolder?.parentId ?? null);
     await refresh();
   }
 
@@ -116,256 +158,128 @@ export function Dashboard() {
 
   function closeModal() {
     if (modal?.kind === "preview") URL.revokeObjectURL(modal.url);
+    setError("");
     setModal(null);
   }
 
+  const entry = modal?.kind === "actions" ? modal.entry : null;
+  const target = entry && "name" in entry ? "folder" : "item";
+  const filtered = !!query || filter !== "ALL";
+  const more = (record: Folder | Item) => (
+    <button className="v-more" disabled={busy}
+      aria-label={"Actions for " + ("name" in record ? record.name : record.title)}
+      onClick={() => setModal({kind:"actions", entry:record})}>
+      <Ellipsis size={20}/>
+    </button>
+  );
+
   return (
-    <main className="shell flex flex-col gap-4 py-5 md:py-8">
-      <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+    <main className="shell vault">
+      <header className="v-head">
         <h1 className="page-title">My vault</h1>
-        <div className="flex flex-wrap gap-2">
-          <button
-            className="btn btn-ghost btn-sm"
-            onClick={() => setModal({ kind: "folder" })}
-            type="button"
-          >
-            New folder
-          </button>
-          <button
-            className="btn btn-primary btn-sm"
-            onClick={() => setModal({ kind: "file" })}
-            type="button"
-          >
-            <Upload size={16}/> Upload
-          </button>
-          <button
-            className="btn btn-ghost btn-sm"
-            onClick={() => setModal({ kind: "link" })}
-            type="button"
-          >
-            Link
-          </button>
-          <button
-            className="btn btn-ghost btn-sm"
-            onClick={() => setModal({ kind: "credential" })}
-            type="button"
-          >
-            Credential
-          </button>
-        </div>
+        <button className="btn btn-ghost" disabled={busy || loading} onClick={() => setModal({kind:"new"})}><Plus size={18}/>New</button>
+        <button className="btn btn-primary" disabled={busy || loading} onClick={() => setModal({kind:"file"})}><Upload size={17}/>Upload</button>
+      </header>
+      {currentFolder && <nav className="v-path" aria-label="Folder path">
+        <button disabled={busy} onClick={() => navigate(null)}>My vault</button>
+        {breadcrumb.map(f => <span key={f.id}>
+          <ChevronRight size={16}/>
+          {f.id === currentFolderId ? <strong>{f.name}</strong> :
+            <button disabled={busy} onClick={() => navigate(f.id)}>{f.name}</button>}
+        </span>)}
+        <Access value={currentFolder.visibility}/>{more(currentFolder)}
+      </nav>}
+      <div className="v-tools">
+        <label className="v-search"><Search size={19}/>
+          <input aria-label="Search this folder" placeholder="Search this folder" type="search"
+            value={search} onChange={e => setSearch(e.target.value)}/>
+        </label>
+        <label className="v-sort"><ArrowUpDown size={16}/>
+          <select aria-label="Sort by" value={sort} onChange={e => setSort(e.target.value)}>
+            <option value="recent">Last updated</option>
+            <option value="name">Name A–Z</option>
+          </select>
+        </label>
       </div>
-
-      {error ? <p className="alert-error">{error}</p> : null}
-      {copied ? <p className="alert-success">{copied}</p> : null}
-
-      <div>
-        <section className="panel order-1 p-4 md:p-5 lg:order-2">
-          <div className="mb-4">
-            <div className="flex flex-wrap items-center gap-1 text-sm text-muted">
-              <button className="hover:text-ink" onClick={() => { setSearch(""); setCurrentFolderId(null); }} type="button">
-                Root
-              </button>
-              {breadcrumb.map((f) => (
-                <span key={f.id} className="flex items-center gap-1">
-                  <span>/</span>
-                  <button className="hover:text-ink" onClick={() => { setSearch(""); setCurrentFolderId(f.id); }} type="button">
-                    {f.name}
-                  </button>
-                </span>
-              ))}
-            </div>
-            <div className="mt-2 flex flex-wrap items-center gap-2">
-              <h2 className="text-xl font-semibold">
-                {currentFolder?.name ?? "Root"}
-              </h2>
-              {currentFolder ? (
-                <span
-                  className={`chip ${
-                    currentFolder.visibility === "PUBLIC"
-                      ? "chip-public"
-                      : "chip-private"
-                  }`}
-                >
-                  {currentFolder.visibility === "PUBLIC" ? "Public" : "Private"}
-                </span>
-              ) : null}
-            </div>
-          </div>
-
-          {currentFolder ? (
-            <div className="mb-4 flex flex-wrap gap-2">
-              <button
-                className="btn btn-ghost text-sm"
-                onClick={() =>
-                  toggleVisibility("folder", currentFolder.id, currentFolder.visibility)
-                }
-                type="button"
-              >
-                {currentFolder.visibility === "PUBLIC"
-                  ? "Make private"
-                  : "Make public"}
-              </button>
-              {currentFolder.shareToken ? (
-                <button
-                  className="btn btn-ghost text-sm"
-                  onClick={() => copyShare("folder", currentFolder.shareToken!)}
-                  type="button"
-                >
-                  Copy public link
-                </button>
-              ) : null}
-              <button
-                className="btn btn-danger text-sm"
-                onClick={() => removeFolder(currentFolder.id)}
-                type="button"
-              >
-                Delete folder
-              </button>
-            </div>
-          ) : null}
-
-          <input className="field mb-4" type="search" aria-label="Search this folder" placeholder="Search this folder" value={search} onChange={e => setSearch(e.target.value)} />
-          {visibleFolders.length ? (
-            <div className="mb-5 grid gap-2 sm:grid-cols-2">
-              {visibleFolders.map((f) => (
-                <button
-                  key={f.id}
-                  className="rounded-2xl border border-line bg-white px-4 py-3 text-left hover:border-accent"
-                  onClick={() => { setSearch(""); setCurrentFolderId(f.id); }}
-                  type="button"
-                >
-                  <FolderClosed className="text-accent mb-2" /><div className="font-bold">{f.name}</div>
-                  <div className="mt-1">
-                    <span
-                      className={`chip ${
-                        f.visibility === "PUBLIC" ? "chip-public" : "chip-private"
-                      }`}
-                    >
-                      {f.visibility === "PUBLIC" ? "Public" : "Private"}
-                    </span>
-                  </div>
-                </button>
-              ))}
-            </div>
-          ) : null}
-
-          <div className="space-y-3">
-            {!visibleFolders.length && !visibleItems.length ? (
-              <div className="rounded-2xl border border-dashed border-line px-4 py-12 text-center text-muted">
-                {search ? "No matches in this folder." : "This folder is empty. Upload a file or add a link or credential."}
-              </div>
-            ) : (
-              visibleItems.map((item) => (
-                <article key={item.id} className="item-row">
-                  <div>
-                    <div className="mb-2 flex flex-wrap gap-2">
-                      <span className="chip chip-neutral">{item.type}</span>
-                      <span
-                        className={`chip ${
-                          item.visibility === "PUBLIC"
-                            ? "chip-public"
-                            : "chip-private"
-                        }`}
-                      >
-                        {item.visibility === "PUBLIC" ? "Public" : "Private"}
-                      </span>
-                    </div>
-                    <h3 className="text-lg font-bold">{item.title}</h3>
-                    {item.type === "LINK" && item.url ? (
-                      <a
-                        className="mt-1 block break-all text-sm text-accent hover:underline"
-                        href={item.url}
-                        target="_blank"
-                        rel="noreferrer"
-                      >
-                        {item.url}
-                      </a>
-                    ) : null}
-                    {item.type === "FILE" ? (
-                      <p className="mt-1 text-sm text-muted">
-                        {item.fileName}
-                        {item.fileSize
-                          ? ` · ${(item.fileSize / 1024).toFixed(1)} KB`
-                          : ""}
-                      </p>
-                    ) : null}
-                    {item.type === "CREDENTIAL" ? (
-                      <p className="mt-1 text-sm text-muted">
-                        {item.username || "No username"} · encrypted secret
-                      </p>
-                    ) : null}
-                    {item.notes ? (
-                      <p className="mt-2 text-sm text-muted">{item.notes}</p>
-                    ) : null}
-                  </div>
-                  <div className="flex flex-wrap gap-1.5">
-                    {item.type === "FILE" ? (
-                      <>
-                        <button
-                          className="btn btn-primary text-sm"
-                          onClick={() => previewFile(item)}
-                          type="button"
-                        >
-                          View
-                        </button>
-                        <button
-                          className="btn btn-ghost text-sm"
-                          onClick={() =>
-                            downloadFile(item.id, item.fileName || item.title)
-                          }
-                          type="button"
-                        >
-                          Download
-                        </button>
-                      </>
-                    ) : null}
-                    {item.type === "CREDENTIAL" ? (
-                      <button
-                        className="btn btn-ghost text-sm"
-                        onClick={() => setModal({ kind: "secret", item })}
-                        type="button"
-                      >
-                        Reveal
-                      </button>
-                    ) : null}
-                    <button
-                      className="btn btn-ghost text-sm"
-                      onClick={() =>
-                        toggleVisibility("item", item.id, item.visibility)
-                      }
-                      type="button"
-                    >
-                      {item.visibility === "PUBLIC" ? "Make private" : "Make public"}
-                    </button>
-                    {item.shareToken ? (
-                      <button
-                        className="btn btn-ghost text-sm"
-                        onClick={() => copyShare("item", item.shareToken!)}
-                        type="button"
-                      >
-                        Copy link
-                      </button>
-                    ) : null}
-                    <button
-                      className="btn btn-danger text-sm"
-                      onClick={() => removeItem(item.id)}
-                      type="button"
-                    >
-                      Delete
-                    </button>
-                  </div>
-                </article>
-              ))
-            )}
-          </div>
-        </section>
+      <div className="v-tabs">
+        {Object.entries({ALL:"All",FILE:"Files",LINK:"Links",CREDENTIAL:"Credentials"}).map(([key,label]) =>
+          <button key={key} aria-pressed={key === filter} onClick={() => setFilter(key)}>{label}</button>)}
       </div>
-
+      {error && !modal && <p role="alert" className="alert-error">{error} <button className="underline" onClick={() => setError("")}>Dismiss</button></p>}
+      {copied && <p className="v-toast" role="status">{copied}</p>}
+      {loading ? <p role="status">Loading folder…</p> : <>
+        {!!visibleFolders.length && <>
+          <h2>Folders <small>{visibleFolders.length}</small></h2>
+          <div className="v-folders">
+            {visibleFolders.map(f => <div key={f.id} className="panel v-folder">
+              <button disabled={busy} onClick={() => navigate(f.id)}>
+                <FolderClosed fill="#ffda80" stroke="#cb8720" size={32} strokeWidth={1.3}/>
+                <span className="min-w-0"><b className="block truncate" title={f.name}>{f.name}</b><Access value={f.visibility}/></span>
+              </button>
+              {more(f)}
+            </div>)}
+          </div>
+        </>}
+        {!!visibleItems.length && <>
+          <h2>Items <small>{visibleItems.length}</small></h2>
+          <section className="panel v-list">
+            {visibleItems.map(i => {
+              const Icon = {FILE: FileText, LINK: Link2, CREDENTIAL: KeyRound}[i.type];
+              const detail = i.type === "LINK" ? i.url : i.type === "CREDENTIAL" ? i.username || "Credential" :
+                [i.fileName === i.title ? "" : i.fileName, i.fileSize != null ? (i.fileSize/1024).toFixed(1)+" KB" : "File"].filter(Boolean).join(" · ");
+              const label = <>
+                <span className={"symbol "+i.type}><Icon size={21}/></span>
+                <span className="min-w-0"><b className="block truncate" title={i.title}>{i.title}</b>
+                  <small className="block truncate">{detail}</small></span>
+              </>;
+              return <article key={i.id}>
+                {i.type === "LINK" ? <a href={i.url ?? undefined} target="_blank" rel="noreferrer">{label}</a> :
+                  <button disabled={busy} onClick={() => i.type === "FILE" ? perform(() => previewFile(i)) : setModal({kind:"secret",item:i})}>{label}</button>}
+                <Access value={i.visibility}/>
+                <time dateTime={i.updatedAt}>{new Date(i.updatedAt).toLocaleDateString("en-GB",{day:"numeric",month:"short",year:"numeric"})}</time>
+                {more(i)}
+              </article>;
+            })}
+          </section>
+        </>}
+        {!visibleFolders.length && !visibleItems.length && !error && <section className="panel blank">
+          <FolderOpen size={46}/>
+          <h2>{filtered ? "No matches in this folder" : "This folder is empty"}</h2>
+          {filtered ? <button className="btn btn-ghost" onClick={resetFilters}>Clear filters</button> :
+            <p>Upload a file or use New to add a folder, link or credential.</p>}
+        </section>}
+      </>}
       {modal ? (
         <ModalShell
+          key={modal.kind}
+          title={modal.kind}
+          busy={busy}
           onClose={closeModal}
           wide={modal.kind === "preview"}
         >
+          {error && <p role="alert" className="alert-error mb-3">{error}</p>}
+          {modal.kind === "new" && <div className="v-options">
+            <h3>Add to {currentFolder?.name ?? "my vault"}</h3>
+            <button onClick={() => setModal({kind:"folder"})}><FolderPlus/>New folder</button>
+            <button onClick={() => setModal({kind:"link"})}><Link2/>Save link</button>
+            <button onClick={() => setModal({kind:"credential"})}><KeyRound/>Save credential</button>
+          </div>}
+          {entry && <div className="v-options">
+            <h3>{"name" in entry ? entry.name : entry.title}</h3>
+            {"notes" in entry && entry.notes && <p className="text-sm whitespace-pre-wrap mb-4">{entry.notes}</p>}
+            {"type" in entry && entry.type === "FILE" &&
+              <button onClick={() => perform(async () => {await downloadFile(entry.id, entry.fileName || entry.title); closeModal();})}><Download/>Download</button>}
+            {entry.visibility === "PUBLIC" && entry.shareToken &&
+              <button onClick={() => perform(async () => {await copyShare(target,entry.shareToken!); closeModal();})}><Link2/>Copy public link</button>}
+            <button onClick={() => perform(async () => {await toggleVisibility(target,entry.id,entry.visibility); closeModal();})}>
+              {entry.visibility === "PUBLIC" ? <><LockKeyhole/>Make private</> : <><Globe/>Make public</>}
+            </button>
+            <button className="text-danger" onClick={() => perform(async () => {
+              if (target === "folder") await removeFolder(entry.id);
+              else await removeItem(entry.id);
+              closeModal();
+            })}><Trash2/>Delete {target}</button>
+          </div>}
           {modal.kind === "folder" ? (
             <FolderForm
               busy={busy}
@@ -378,6 +292,7 @@ export function Dashboard() {
                     parentId: currentFolderId ?? undefined,
                     visibility,
                   });
+                  resetFilters();
                   closeModal();
                   await refresh();
                 } catch (e) {
@@ -399,6 +314,7 @@ export function Dashboard() {
                     ...data,
                     folderId: currentFolderId ?? undefined,
                   });
+                  resetFilters();
                   closeModal();
                   await refresh();
                 } catch (e) {
@@ -420,6 +336,7 @@ export function Dashboard() {
                     ...data,
                     folderId: currentFolderId ?? undefined,
                   });
+                  resetFilters();
                   closeModal();
                   await refresh();
                 } catch (e) {
@@ -439,6 +356,7 @@ export function Dashboard() {
                 try {
                   if (currentFolderId) form.set("folderId", currentFolderId);
                   await api.items.createFile(form);
+                  resetFilters();
                   closeModal();
                   await refresh();
                 } catch (e) {
@@ -485,26 +403,34 @@ export function Dashboard() {
   );
 }
 
-function ModalShell({
-  children,
-  onClose,
-  wide = false,
-}: {
+function Access({value}: {value: Visibility}) {
+  return <span className="v-access" data-access={value}>
+    {value === "PUBLIC" ? <><Globe size={14}/>Public</> : <><LockKeyhole size={14}/>Private</>}
+  </span>;
+}
+
+function ModalShell({children, onClose, wide, title, busy}: {
   children: React.ReactNode;
   onClose: () => void;
-  wide?: boolean;
+  wide: boolean;
+  title: string;
+  busy: boolean;
 }) {
+  const ref = useRef<HTMLDialogElement>(null);
+  useEffect(() => {
+    const dialog = ref.current!;
+    dialog.showModal();
+    return () => dialog.close();
+  }, []);
   return (
-    <div className="fixed inset-0 z-50 grid place-items-center bg-[#14201c]/45 p-4">
-      <div className={`panel w-full p-5 ${wide ? "max-w-4xl" : "max-w-md"}`}>
-        <div className="mb-3 flex justify-end">
-          <button className="btn btn-ghost px-3 py-1.5" onClick={onClose} type="button">
-            Close
-          </button>
-        </div>
+    <dialog ref={ref} aria-label={title} className={"v-dialog panel " + (wide ? "max-w-4xl" : "max-w-md")}
+      onCancel={e => {e.preventDefault(); if (!busy) onClose();}}>
+      <button className="v-more" aria-label="Close" disabled={busy} onClick={onClose}><X size={20}/></button>
+      <fieldset disabled={busy} className="min-w-0">
         {children}
-      </div>
-    </div>
+      </fieldset>
+      {busy && <p role="status">Working…</p>}
+    </dialog>
   );
 }
 
